@@ -914,6 +914,13 @@ a thrown-error stub inside the text rather than as a build failure.
 
 ### Vercel
 
+`vercel.json` pins the functions to **`hnd1` (Tokyo)** to match the Supabase
+project's `ap-northeast-1`. That is deliberate and worth understanding before
+changing it: nearly every page here is server-rendered against the database, so
+co-locating the function with the database beats placing it near the visitor —
+one cross-Pacific round trip per query costs far more than edge placement saves.
+**If you move the Supabase project, change that region to match.**
+
 1. Push to GitHub and import the repository.
 2. Add every variable from `.env.example` under **Settings → Environment
    Variables**. `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` must be
