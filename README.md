@@ -233,6 +233,38 @@ suite, in `verify:live` against the real project, and in `verify:ui` by checking
 that a review *author's name* appears on a rendered product page. Status codes
 would not have caught either one.
 
+### 10. A nonce-based Content Security Policy
+
+The last line of defence, for the day a stored-XSS bug gets past validation in a
+product description, a review or a shop bio.
+
+The middleware generates a per-request nonce, puts it on the request so Next.js
+stamps it onto the scripts it injects, and sets the policy on the response —
+including on every redirect, because a redirect carrying no CSP is a hole in it.
+`script-src` is `'self' 'nonce-…' 'strict-dynamic'` with **no `'unsafe-inline'`**,
+which is the whole point: the usual escape hatch permits exactly the attack the
+policy exists to prevent. `frame-ancestors`, `object-src` and `frame-src` are
+`'none'`; `form-action` and `base-uri` are `'self'`.
+
+Two softenings are documented rather than assumed. `'unsafe-eval'` appears in
+development only, for the React refresh runtime. `'unsafe-inline'` remains for
+*styles*, because React writes inline `style` attributes for things like image
+aspect ratios and there is no nonce mechanism for those — an inline style cannot
+exfiltrate data the way an inline script can.
+
+A CSP that blocks your own code is a broken site rather than a secure one, so
+`verify:ui` asserts that no executable script tag on the main routes is missing
+the nonce, and that two requests never share one. That check caught the
+`next-themes` pre-paint script, which sets the theme before first render and
+would otherwise have been blocked — the nonce is now threaded from the
+middleware through the root layout into `ThemeProvider`.
+
+The same pass fixed a self-inflicted bug in `Permissions-Policy`: it denied
+`microphone=()` outright, which silently disabled the assistant's own voice
+input, since Chromium gates the Web Speech API on that directive. It is now
+`microphone=(self)`. Camera, geolocation, interest-cohort and browsing-topics
+stay denied.
+
 Also implemented: rate limiting on login, registration, password reset, checkout,
 coupon validation and reviews; generic authentication failures that do not reveal
 whether an email exists; re-authentication before a password change; an
@@ -700,7 +732,7 @@ scripts/
   db-test.mjs         144-check security suite against in-process Postgres
   verify-live.mjs     29-check suite against a real Supabase project
   verify-rpcs.mjs     58-check suite calling every database function
-  verify-ui.mjs       96-check guest + authenticated route suite
+  verify-ui.mjs       107-check guest + authenticated route suite
 
 src/
   app/
@@ -729,11 +761,20 @@ src/
     ai/               client, prompts, tools, the agentic loop, API responses
     seo/              structured data shared by pages and OG images
     validations/      Zod schemas shared by client and server
+    ai/providers/     Gemini and OpenRouter adapters, one file each
+    security/         the Content Security Policy
     payments/         provider-agnostic payment registry
     config/           site identity, currency, runtime settings
     guest-cart.ts     browser-local cart, recently viewed, recent searches
     compare.ts        browser-local comparison shortlist (references only)
   types/database.ts   hand-maintained types matching the schema
+
+public/
+  sw.js               service worker: offline page + build assets, nothing else
+
+.github/workflows/
+  ci.yml              typecheck, lint, unit, database suite, licences, build
+  verify-production.yml  the live suites, run by hand against a real deployment
   middleware.ts       session refresh and routing hints
 ```
 
@@ -771,7 +812,7 @@ npm run verify:rpcs -- <password>          # every database function
 npm run verify:ui   -- <url> <password>    # every route, per role
 ```
 
-Five layers, 487 checks in total. They deliberately overlap as little as
+Five layers, 498 checks in total. They deliberately overlap as little as
 possible — each one catches a class of failure the others cannot.
 
 ### `npm run test:unit` — 160 checks

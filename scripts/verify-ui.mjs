@@ -401,6 +401,73 @@ async function main() {
     );
   }
 
+  console.log('\nSecurity headers');
+
+  {
+    const res = await fetch(`${BASE}/`);
+    const csp = res.headers.get('content-security-policy') ?? '';
+
+    report(
+      /script-src[^;]*'nonce-[a-f0-9]+'/.test(csp),
+      'CSP issues a per-request script nonce',
+      csp.slice(0, 160) || 'no CSP header at all',
+    );
+    report(
+      !/script-src[^;]*'unsafe-inline'/.test(csp),
+      'CSP does not allow inline scripts',
+      csp.slice(0, 160),
+    );
+    report(
+      /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) &&
+        /form-action 'self'/.test(csp) && /base-uri 'self'/.test(csp),
+      'CSP blocks framing, plugins and off-site form posts',
+      csp.slice(0, 200),
+    );
+
+    // Two requests must never share a nonce; a reused one is no protection.
+    const second = await fetch(`${BASE}/`);
+    const nonceOf = (value) => (value.match(/'nonce-([a-f0-9]+)'/) ?? [])[1];
+    report(
+      nonceOf(csp) !== nonceOf(second.headers.get('content-security-policy') ?? ''),
+      'the nonce is different on every request',
+      `${nonceOf(csp)} vs ${nonceOf(second.headers.get('content-security-policy') ?? '')}`,
+    );
+
+    const policy = res.headers.get('permissions-policy') ?? '';
+    report(
+      policy.includes('camera=()') && policy.includes('geolocation=()'),
+      'Permissions-Policy denies camera and location',
+      policy,
+    );
+    report(
+      // Denying the microphone outright silently broke the assistant's own
+      // voice input, which is gated on this directive in Chromium.
+      policy.includes('microphone=(self)'),
+      'Permissions-Policy still allows first-party microphone for voice search',
+      policy,
+    );
+    report(
+      (res.headers.get('x-content-type-options') ?? '') === 'nosniff' &&
+        (res.headers.get('strict-transport-security') ?? '').includes('max-age='),
+      'nosniff and HSTS are set',
+      `${res.headers.get('x-content-type-options')} / ${res.headers.get('strict-transport-security')}`,
+    );
+  }
+
+  {
+    // An inline script the CSP would refuse to run is a broken page, not a
+    // secure one. next-themes' pre-paint script is the one that matters.
+    const stripDataBlocks = (html) =>
+      html.replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g, '');
+
+    for (const path of ['/', '/products', '/login', '/cart']) {
+      const html = stripDataBlocks(await fetch(`${BASE}${path}`).then((r) => r.text()));
+      const unnonced = (html.match(/<script(?![^>]*nonce)[^>]*>/g) ?? []).length;
+      report(unnonced === 0, `every executable script on ${path} carries the nonce`,
+        `${unnonced} script tag(s) would be blocked`);
+    }
+  }
+
   console.log('\nInstallable app (PWA)');
 
   {

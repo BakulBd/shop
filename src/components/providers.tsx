@@ -7,7 +7,18 @@ import { Toaster } from 'sonner';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  nonce,
+}: {
+  children: React.ReactNode;
+  /**
+   * next-themes writes an inline script that runs before paint so the page
+   * never flashes the wrong theme. Under our CSP an un-nonced inline script is
+   * blocked, so the nonce has to reach it from the middleware that issued it.
+   */
+  nonce?: string;
+}) {
   // One client per browser session; created lazily so it is never shared
   // between requests during server rendering.
   const [queryClient] = React.useState(
@@ -29,7 +40,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+      nonce={nonce}
+    >
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={200}>
           {children}

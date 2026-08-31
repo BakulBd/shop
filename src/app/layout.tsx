@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 
 import './globals.css';
@@ -82,14 +83,17 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Set by the middleware that issued this request's Content-Security-Policy.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${display.variable}`}>
       <body className="min-h-dvh font-sans">
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
         <ServiceWorkerRegistrar />
       </body>
     </html>

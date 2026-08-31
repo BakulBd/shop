@@ -38,13 +38,28 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-DNS-Prefetch-Control', value: 'on' },
           {
+            // `microphone=(self)` rather than `()`: the shopping assistant's
+            // voice input uses the Web Speech API, which Chromium gates on this
+            // directive. Denying it outright silently broke our own feature.
+            // Everything else stays denied — nothing here needs a camera or a
+            // location, and interest-cohort opts out of topic-based tracking.
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+            value: 'camera=(), microphone=(self), geolocation=(), interest-cohort=(), browsing-topics=()',
           },
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
           },
+        ],
+      },
+      // The service worker must be allowed to control the whole origin, and
+      // must never be cached at a stale version — that is how a bad worker
+      // survives a fix.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
         ],
       },
       // Dashboards must never be indexed, whatever a crawler decides to follow.

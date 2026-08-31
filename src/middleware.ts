@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { updateSession } from '@/lib/supabase/middleware';
+import { prepareCsp, withCsp } from '@/lib/security/csp';
 
 /**
  * Session refresh + routing hints.
@@ -13,25 +14,32 @@ const PROTECTED_PREFIXES = ['/account', '/vendor', '/admin', '/checkout'];
 const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
 
 export async function middleware(request: NextRequest) {
+  // The nonce has to exist before any response is built: Next.js reads it off
+  // the *request* to stamp onto the scripts it injects.
+  const csp = prepareCsp(request);
+
   const { response, supabase, user } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
+
+  // Every branch below returns, so the policy is attached at each exit rather
+  // than only at the end — a redirect carrying no CSP would be a hole in it.
+  const redirect = (to: string, query = '') => {
+    const url = request.nextUrl.clone();
+    url.pathname = to;
+    url.search = query;
+    return withCsp(NextResponse.redirect(url), csp);
+  };
 
   const isProtected = PROTECTED_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 
   if (!user && isProtected) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    return NextResponse.redirect(url);
+    return redirect('/login', `?next=${encodeURIComponent(pathname + search)}`);
   }
 
   if (user && AUTH_PAGES.includes(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/account';
-    url.search = '';
-    return NextResponse.redirect(url);
+    return redirect('/account');
   }
 
   // Role-aware redirects so nobody lands on a dashboard that will only 403.
@@ -43,18 +51,12 @@ export async function middleware(request: NextRequest) {
       .maybeSingle<{ role: string; status: string }>();
 
     if (data?.status && data.status !== 'active') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/suspended';
-      url.search = '';
-      return NextResponse.redirect(url);
+      return redirect('/suspended');
     }
 
     const role = data?.role;
     if (pathname.startsWith('/admin') && role !== 'admin' && role !== 'super_admin') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/forbidden';
-      url.search = '';
-      return NextResponse.redirect(url);
+      return redirect('/forbidden');
     }
     if (
       pathname.startsWith('/vendor') &&
@@ -63,14 +65,11 @@ export async function middleware(request: NextRequest) {
       role !== 'admin' &&
       role !== 'super_admin'
     ) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/vendor/apply';
-      url.search = '';
-      return NextResponse.redirect(url);
+      return redirect('/vendor/apply');
     }
   }
 
-  return response;
+  return withCsp(response, csp);
 }
 
 export const config = {
