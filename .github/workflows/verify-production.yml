@@ -1,0 +1,47 @@
+name: Verify production
+
+# The HTTP-level suites need a real Supabase project and real credentials, so
+# they are never run automatically on a pull request from a fork. Trigger them
+# by hand after a deploy, or on a schedule against staging.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: The deployed origin to test, e.g. https://shop.example.com
+        required: true
+      run_ui:
+        description: Also run the UI suite (needs the demo accounts to exist)
+        type: boolean
+        default: false
+
+jobs:
+  verify:
+    name: RLS, RPCs and routes against the live project
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ inputs.base_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: RLS and isolation
+        # Places a real order and cancels it again, so it must never run against
+        # a production project you care about without knowing that.
+        run: npm run verify:live -- "${{ secrets.DEMO_PASSWORD }}"
+
+      - name: Every database function
+        run: npm run verify:rpcs -- "${{ secrets.DEMO_PASSWORD }}"
+
+      - name: Every route, per role
+        if: ${{ inputs.run_ui }}
+        run: node scripts/verify-ui.mjs "${{ inputs.base_url }}" "${{ secrets.DEMO_PASSWORD }}"

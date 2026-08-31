@@ -1,0 +1,50 @@
+Bazario — a multi-vendor marketplace
+Copyright (c) 2026 Bakul Ahmed
+Licensed under the MIT License. See LICENSE.
+
+This project is built on open-source software, each under its own licence:
+
+  Next.js, React, React DOM ............ MIT      (Vercel, Meta)
+  TypeScript ........................... Apache-2.0 (Microsoft)
+  Tailwind CSS ......................... MIT      (Tailwind Labs)
+  Radix UI primitives .................. MIT      (WorkOS)
+  Supabase JS, Supabase SSR ............ MIT      (Supabase)
+  Zod .................................. MIT
+  Recharts ............................. MIT
+  Lucide icons ......................... ISC
+  next-themes, sonner, date-fns ........ MIT
+  React Hook Form ...................... MIT
+  TanStack Query ....................... MIT
+  Vitest ............................... MIT
+  PGlite ............................... Apache-2.0 (ElectricSQL)  [dev only]
+  node-postgres (pg) ................... MIT                       [dev only]
+
+Fonts are served by next/font from Google Fonts:
+
+  Inter ................................ SIL Open Font License 1.1
+  Plus Jakarta Sans .................... SIL Open Font License 1.1
+
+Third-party services this project can talk to, under their own terms:
+
+  Supabase (database, auth, storage)
+  Google Gemini API .................... optional; assistants only
+  OpenRouter ........................... optional; assistant fallback only
+
+Not every dependency is permissively licensed, and the two that are not are
+recorded here rather than glossed over:
+
+  @img/sharp-libvips-linux-x64 ......... LGPL-3.0-or-later
+  @img/sharp-libvips-linuxmusl-x64 ..... LGPL-3.0-or-later
+
+These are the prebuilt libvips binaries that Next.js uses for image
+optimisation. They are installed as unmodified, dynamically-loaded native
+libraries and are not statically linked into this project, which is the case the
+LGPL explicitly permits without imposing its terms on the calling work. No
+source file in this repository is derived from them. If you modify libvips
+itself, the LGPL applies to that modification and you must publish it.
+
+Run `npm run licenses` at any time to regenerate this list, or
+`npm run licenses -- --check` to fail a build when a new copyleft or
+unlicensed dependency appears. The check is deliberately noisy: a transitive
+dependency can change its licence in a patch release, and this is the only
+place that would notice.

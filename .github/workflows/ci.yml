@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push makes an in-flight run irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # The build needs these to exist, not to be real: every page that touches
+    # Supabase is dynamic, so nothing is fetched at build time. Point them at a
+    # real project only if you want the live suites to run here too.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_NAME: Bazario
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx eslint .
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Database security suite
+        # Runs every migration and the seed inside an in-process Postgres, so it
+        # needs no service and no credentials.
+        run: node scripts/db-test.mjs
+
+      - name: Licences
+        # Fails when a new copyleft or unlicensed dependency appears. A
+        # transitive dependency can change its licence in a patch release.
+        run: npm run licenses -- --check
+
+      - name: Build
+        run: npm run build
