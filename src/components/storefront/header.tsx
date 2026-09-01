@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Bell, Heart, LayoutDashboard, LogIn, Package, ShoppingBag, Sparkles, Store } from 'lucide-react';
+import { Bell, Heart, LayoutDashboard, LogIn, Package, Sparkles, Store } from 'lucide-react';
 
 import { getSession } from '@/lib/auth/session';
 import { getCartCount } from '@/lib/queries/cart';
@@ -15,6 +15,7 @@ import { SearchBar } from '@/components/storefront/search-bar';
 import { MobileNav } from '@/components/storefront/mobile-nav';
 import { CategoryMenu } from '@/components/storefront/category-menu';
 import { CartBadge } from '@/components/storefront/cart-badge';
+import { Logo } from '@/components/graphics/logo';
 import { AccountMenu } from '@/components/storefront/account-menu';
 
 export async function SiteHeader() {
@@ -64,22 +65,21 @@ export async function SiteHeader() {
 
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={`${settings.site.name} home`}>
             {settings.site.logo_url ? (
-              <Image
-                src={settings.site.logo_url}
-                alt=""
-                width={32}
-                height={32}
-                className="size-8 rounded-lg object-cover"
-              />
+              <>
+                <Image
+                  src={settings.site.logo_url}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="size-8 rounded-lg object-cover"
+                />
+                <span className="font-display text-lg font-bold tracking-tight">
+                  {settings.site.name}
+                </span>
+              </>
             ) : (
-              <span
-                className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-                aria-hidden="true"
-              >
-                <ShoppingBag className="size-4" />
-              </span>
+              <Logo name={settings.site.name} />
             )}
-            <span className="font-display text-lg font-bold tracking-tight">{settings.site.name}</span>
           </Link>
 
           <div className="hidden min-w-0 flex-1 lg:block">

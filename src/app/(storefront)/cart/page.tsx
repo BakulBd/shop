@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { AlertTriangle, ArrowRight, Lock, ShoppingBag, Store, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Lock, Store, Truck } from 'lucide-react';
 
 import { getCart } from '@/lib/queries/cart';
 import { getSession } from '@/lib/auth/session';
@@ -16,8 +16,7 @@ import { CartRecommendations } from '@/components/storefront/cart-recommendation
 
 export const metadata: Metadata = {
   title: 'Your cart',
-  robots: { index: false, follow: false },
-};
+  robots: { index: false, follow: false } };
 
 export default async function CartPage() {
   const [session, cart, settings] = await Promise.all([getSession(), getCart(), getSettings()]);
@@ -44,7 +43,7 @@ export default async function CartPage() {
     return (
       <div className="container py-12">
         <EmptyState
-          icon={ShoppingBag}
+          illustration="basket"
           title="Your cart is empty"
           description="Browse the marketplace and add something you like — you can buy from several shops in one order."
           action={{ label: 'Start shopping', href: '/products' }}

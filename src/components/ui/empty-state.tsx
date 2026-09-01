@@ -3,8 +3,14 @@ import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ILLUSTRATIONS, type IllustrationName } from '@/components/graphics/illustrations';
 
 interface EmptyStateProps {
+  /**
+   * A spot illustration. Preferred over `icon` — a dead end is where someone
+   * is most likely to leave, so it is worth more than a grey glyph.
+   */
+  illustration?: IllustrationName;
   icon?: LucideIcon;
   title: string;
   /** Always say what to do next — an empty state is a dead end otherwise. */
@@ -16,6 +22,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
+  illustration,
   icon: Icon,
   title,
   description,
@@ -32,11 +39,16 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon && (
+      {illustration ? (
+        (() => {
+          const Art = ILLUSTRATIONS[illustration];
+          return <Art className={cn('mb-3', compact ? 'h-24' : 'h-32')} />;
+        })()
+      ) : Icon ? (
         <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
           <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
         </div>
-      )}
+      ) : null}
       <h3 className="font-display text-base font-semibold">{title}</h3>
       <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{description}</p>
       {(action || secondaryAction) && (

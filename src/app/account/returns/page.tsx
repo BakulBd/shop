@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Undo2 } from 'lucide-react';
 
 import { requireUser } from '@/lib/auth/session';
 import { listReturns } from '@/lib/queries/returns';
@@ -23,7 +22,7 @@ export default async function AccountReturnsPage() {
 
       {returns.length === 0 ? (
         <EmptyState
-          icon={Undo2}
+          illustration="parcel"
           title="No returns"
           description="If something arrives damaged or is not what you expected, open the order and choose Return items. You have 14 days from delivery."
           action={{ label: 'My orders', href: '/account/orders' }}

@@ -24,6 +24,7 @@ key gets you nothing extra.
 - [Machine-readable commerce](#machine-readable-commerce)
 - [AI assistants](#ai-assistants)
 - [Installable app (PWA)](#installable-app-pwa)
+- [Graphics](#graphics)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
 - [Supabase setup](#supabase-setup)
@@ -462,6 +463,69 @@ personal-route guards.
 
 ---
 
+## Graphics
+
+Everything visual is drawn by the app. There is not one raster asset in the
+repository — no logo PNG, no illustration exports, no placeholder images — which
+is why rebranding is a `.env` change and why nothing can go stale against the
+palette.
+
+### One mark, everywhere
+
+`<Logomark>` is a basket with three handles: one full arch and two partial ones
+rising into it. That is the proposition drawn in a single shape — several
+independent shops, one basket — and it is why the header does not use a generic
+shopping-bag glyph from the icon set. The same paths render the favicon, the
+192/512/maskable app icons, the iOS icon and the hero, so the browser tab, the
+home screen and the page all show one brand instead of four near-misses.
+
+### Illustrations instead of grey icons
+
+Every dead end used to show the same muted Lucide glyph in a circle. A dead end
+is where someone is most likely to leave, so it is worth more than the smallest
+thing that fills the space. `src/components/graphics/illustrations.tsx` has nine
+spot illustrations — empty basket, no results, parcel, reviews, shopfront,
+offline, tipped-over basket, padlock, sparkles — built from one vocabulary and
+one two-tone palette, so nine different states still read as one product.
+
+They are drawn with palette classes rather than hex values, so light and dark
+come from the same file, and they are all `aria-hidden`: the words beside them
+already say what happened, and announcing it twice is worse than not at all.
+
+### Generated artwork for missing images
+
+A real catalogue always has listings without a photograph. Each one used to
+render an identical grey camera icon, so a grid of them looked like a broken
+page rather than a catalogue in progress.
+
+`<GeneratedArt>` hashes the item's own id or slug and picks one of six
+compositions and four rotations from it. Deterministic, so a product looks the
+same on the listing, the cart and the order page, and the server and client
+render identically. Composition varies; colour does not — everything stays in
+`primary` and `accent`, so a wall of placeholders still reads as this
+marketplace. Category tiles use the same generator, keyed by slug.
+
+### Depth without weight
+
+The hero is three layers — a blurred SVG colour wash, a woven lattice at 5%,
+then a fade so the type never competes with either. Blurred shapes rather than a
+CSS gradient because a gradient that size bands visibly on a wide display. Cards
+lift on hover *and* on focus-within, so a keyboard gets the same affordance a
+mouse does, and every transition is named rather than `transition-all`.
+
+The whole palette is asserted: 42 contrast checks cover every foreground and
+background pair in both themes against WCAG 2.2. `verify:ui` asserts the marks
+and illustrations are actually in the markup — an SVG that fails to render
+leaves no error behind, it just renders nothing.
+
+Even the last-resort `global-error` boundary, which catches a failure in the
+root layout and so has no Tailwind, no CSS variables and no component tree,
+inlines the mark and carries a `prefers-color-scheme` block. It is the only
+place in the app where a colour is written twice by hand — because tokens are
+exactly what is unavailable there.
+
+---
+
 ## Returns and refunds
 
 The order status enum has carried `returned` and `refunded` since the first
@@ -732,7 +796,7 @@ scripts/
   db-test.mjs         144-check security suite against in-process Postgres
   verify-live.mjs     29-check suite against a real Supabase project
   verify-rpcs.mjs     58-check suite calling every database function
-  verify-ui.mjs       107-check guest + authenticated route suite
+  verify-ui.mjs       120-check guest + authenticated route suite
 
 src/
   app/
@@ -749,6 +813,7 @@ src/
     auth/callback/    email verification and password reset exchange
   components/
     ui/               design system (30 primitives)
+    graphics/         logo, patterns, illustrations, generated artwork
     storefront/       header, footer, product cards, filters, checkout, compare
     dashboard/        shells, tables, charts, moderation tools
     ai/               streaming chat, trace disclosure, privacy controls
@@ -812,7 +877,7 @@ npm run verify:rpcs -- <password>          # every database function
 npm run verify:ui   -- <url> <password>    # every route, per role
 ```
 
-Five layers, 498 checks in total. They deliberately overlap as little as
+Five layers, 511 checks in total. They deliberately overlap as little as
 possible — each one catches a class of failure the others cannot.
 
 ### `npm run test:unit` — 160 checks

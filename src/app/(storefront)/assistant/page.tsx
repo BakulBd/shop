@@ -27,7 +27,7 @@ export default async function AssistantPage() {
     return (
       <div className="container max-w-2xl py-12">
         <EmptyState
-          icon={Sparkles}
+          illustration="assistant"
           title="The assistant is not switched on"
           description="This deployment has no AI provider configured. An administrator can enable it by setting GEMINI_API_KEY — everything else on the marketplace works without it."
           action={{ label: 'Browse products instead', href: '/products' }}

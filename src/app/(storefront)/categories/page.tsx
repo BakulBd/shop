@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { LayoutGrid } from 'lucide-react';
 
 import { getCategoryTree } from '@/lib/queries/catalog';
 import { siteConfig } from '@/lib/config/site';
@@ -10,8 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 export const metadata: Metadata = {
   title: 'All categories',
   description: `Browse every category on ${siteConfig.name} — from electronics to home, fashion and groceries.`,
-  alternates: { canonical: '/categories' },
-};
+  alternates: { canonical: '/categories' } };
 
 export const revalidate = 600;
 
@@ -30,7 +28,7 @@ export default async function CategoriesPage() {
 
       {categories.length === 0 ? (
         <EmptyState
-          icon={LayoutGrid}
+          illustration="shop"
           title="No categories yet"
           description="An administrator can create the first category from the admin dashboard, and it will appear here immediately."
           action={{ label: 'Open admin → categories', href: '/admin/categories' }}

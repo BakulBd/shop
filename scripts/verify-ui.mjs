@@ -401,6 +401,50 @@ async function main() {
     );
   }
 
+  console.log('\nGraphics');
+
+  {
+    // An SVG that fails to render leaves no error behind — it renders nothing.
+    // These assert the marks and illustrations are actually in the markup.
+    const home = await fetch(`${BASE}/`).then((r) => r.text());
+    const count = (html, needle) => (html.match(new RegExp(needle, 'g')) ?? []).length;
+
+    report(
+      count(home, 'viewBox="0 0 32 32"') >= 2,
+      'the brand mark renders in the header and footer',
+      `${count(home, 'viewBox="0 0 32 32"')} marks found`,
+    );
+    report(
+      count(home, 'viewBox="0 0 100 100"') >= 4,
+      'generated artwork fills the tiles that have no photograph',
+      `${count(home, 'viewBox="0 0 100 100"')} generated pieces`,
+    );
+    report(
+      home.includes('hero-mesh') && home.includes('hero-weave'),
+      'the hero draws its colour and texture layers',
+      'one of the hero layers is missing',
+    );
+
+    // Every illustration is decorative; the words beside it carry the meaning.
+    // A screen reader announcing them twice would be worse than not at all.
+    const decorative = /<svg[^>]*viewBox="0 0 160 130"(?![^>]*aria-hidden)/;
+    for (const [path, expect] of [
+      ['/products?q=zzzznothingatall', 'search'],
+      ['/wishlist', 'basket'],
+      ['/compare', 'search'],
+      ['/offline', 'offline'],
+      ['/not-a-real-page-at-all', '404'],
+    ]) {
+      const html = await fetch(`${BASE}${path}`).then((r) => r.text());
+      report(
+        count(html, 'viewBox="0 0 160 130"') >= 1,
+        `${path} shows an illustration rather than a grey icon`,
+        `expected the ${expect} illustration`,
+      );
+      report(!decorative.test(html), `${path} marks its illustration decorative`, 'missing aria-hidden');
+    }
+  }
+
   console.log('\nSecurity headers');
 
   {

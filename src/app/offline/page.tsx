@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { CloudOff } from 'lucide-react';
 
 import { siteConfig } from '@/lib/config/site';
 import { OfflineRetry } from '@/components/pwa/offline-retry';
+import { Offline } from '@/components/graphics/illustrations';
 
 export const metadata: Metadata = {
   title: 'You are offline',
@@ -19,9 +19,7 @@ export default function OfflinePage() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-6">
       <div className="w-full max-w-md text-center">
-        <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-          <CloudOff className="size-6" aria-hidden="true" />
-        </span>
+        <Offline className="mx-auto h-36" />
 
         <h1 className="font-display text-2xl font-bold tracking-tight">You are offline</h1>
         <p className="mt-3 text-muted-foreground">

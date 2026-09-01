@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Store } from 'lucide-react';
 
 import { listShops } from '@/lib/queries/catalog';
 import { siteConfig } from '@/lib/config/site';
@@ -13,8 +12,7 @@ import { Suspense } from 'react';
 export const metadata: Metadata = {
   title: 'All shops',
   description: `Discover the independent shops selling on ${siteConfig.name}.`,
-  alternates: { canonical: '/shops' },
-};
+  alternates: { canonical: '/shops' } };
 
 interface PageProps {
   searchParams: Promise<{ q?: string; page?: string; sort?: string }>;
@@ -64,7 +62,7 @@ export default async function ShopsPage({ searchParams }: PageProps) {
 
       {shops.length === 0 ? (
         <EmptyState
-          icon={Store}
+          illustration="shop"
           title={params.q ? `No shops match “${params.q}”` : 'No shops yet'}
           description={
             params.q

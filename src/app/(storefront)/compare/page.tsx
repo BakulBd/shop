@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { Scale, Star, Truck } from 'lucide-react';
+import { Star, Truck } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/server';
 import { MAX_COMPARE, siteConfig } from '@/lib/config/site';
@@ -19,8 +19,7 @@ export const metadata: Metadata = {
   description: `Put products from any shop on ${siteConfig.name} side by side — price, stock, rating, delivery and full specifications.`,
   alternates: { canonical: '/compare' },
   // A comparison of arbitrary ids is not a page worth indexing.
-  robots: { index: false, follow: true },
-};
+  robots: { index: false, follow: true } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,8 +59,7 @@ interface CompareResult {
  * can never be shown different prices.
  */
 export default async function ComparePage({
-  searchParams,
-}: {
+  searchParams }: {
   searchParams: Promise<{ ids?: string }>;
 }) {
   const { ids } = await searchParams;
@@ -77,7 +75,7 @@ export default async function ComparePage({
         {/* If the shortlist is in this browser, send them straight to it. */}
         <CompareRestore />
         <EmptyState
-          icon={Scale}
+          illustration="search"
           title="Nothing to compare yet"
           description={`Press Compare on any product and it joins a shortlist at the bottom of the screen. Add up to ${MAX_COMPARE}, from any shops, then see them side by side.`}
           action={{ label: 'Browse products', href: '/products' }}
@@ -96,8 +94,7 @@ export default async function ComparePage({
   const result = (data as unknown as CompareResult | null) ?? {
     products: [],
     specification_keys: [],
-    compared: 0,
-  };
+    compared: 0 };
   const products = result.products ?? [];
   const money = (value: number) => formatMoney(value, settings.currency);
 
@@ -105,7 +102,7 @@ export default async function ComparePage({
     return (
       <div className="container max-w-2xl py-12">
         <EmptyState
-          icon={Scale}
+          illustration="search"
           title="Those products are no longer available"
           description="Every product on the shortlist has since been removed or unpublished by its shop. Nothing here is out of date on purpose — the table only ever shows live listings."
           action={{ label: 'Browse products', href: '/products' }}
@@ -141,8 +138,7 @@ export default async function ComparePage({
             </Badge>
           )}
         </div>
-      ),
-    },
+      ) },
     {
       label: 'Discount',
       render: (product) =>
@@ -150,8 +146,7 @@ export default async function ComparePage({
           <Badge variant="destructive">{product.discount_percent}% off</Badge>
         ) : (
           <span className="text-muted-foreground">—</span>
-        ),
-    },
+        ) },
     {
       label: 'Availability',
       render: (product) =>
@@ -164,8 +159,7 @@ export default async function ComparePage({
           </span>
         ) : (
           <span className="text-muted-foreground">Out of stock</span>
-        ),
-    },
+        ) },
     {
       label: 'Rating',
       render: (product) =>
@@ -180,8 +174,7 @@ export default async function ComparePage({
           </span>
         ) : (
           <span className="text-muted-foreground">No reviews yet</span>
-        ),
-    },
+        ) },
     {
       label: 'Sold',
       render: (product) =>
@@ -189,8 +182,7 @@ export default async function ComparePage({
           `${product.sold_count.toLocaleString()} sold`
         ) : (
           <span className="text-muted-foreground">—</span>
-        ),
-    },
+        ) },
     {
       label: 'Shop',
       render: (product) => (
@@ -200,8 +192,7 @@ export default async function ComparePage({
             <span className="block text-xs text-muted-foreground">{product.seller.city}</span>
           )}
         </Link>
-      ),
-    },
+      ) },
     {
       label: 'Delivery',
       render: (product) => (
@@ -216,8 +207,7 @@ export default async function ComparePage({
             </span>
           </span>
         </span>
-      ),
-    },
+      ) },
     {
       label: 'Options',
       render: (product) =>
@@ -225,8 +215,7 @@ export default async function ComparePage({
           `${product.variants.length} variant${product.variants.length === 1 ? '' : 's'}`
         ) : (
           <span className="text-muted-foreground">Single option</span>
-        ),
-    },
+        ) },
     ...specKeys.map((key) => ({
       label: key,
       render: (product: AiProduct) => {
@@ -236,8 +225,7 @@ export default async function ComparePage({
         ) : (
           String(value)
         );
-      },
-    })),
+      } })),
   ];
 
   return (

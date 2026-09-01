@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Package, Store } from 'lucide-react';
+import { Store } from 'lucide-react';
 
 import { listMyOrders } from '@/lib/queries/orders';
 import { getSettings } from '@/lib/config/settings';
@@ -69,7 +69,7 @@ export default async function MyOrdersPage({ searchParams }: PageProps) {
 
       {orders.length === 0 ? (
         <EmptyState
-          icon={Package}
+          illustration="parcel"
           title={status ? `No ${status} orders` : 'No orders yet'}
           description={
             status

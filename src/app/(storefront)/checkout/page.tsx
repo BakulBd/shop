@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ShoppingBag } from 'lucide-react';
 
 import { getCart } from '@/lib/queries/cart';
 import { getMyAddresses } from '@/lib/queries/orders';
@@ -14,8 +13,7 @@ import type { Address } from '@/types/database';
 
 export const metadata: Metadata = {
   title: 'Checkout',
-  robots: { index: false, follow: false },
-};
+  robots: { index: false, follow: false } };
 
 export default async function CheckoutPage() {
   await requireUser('/checkout');
@@ -30,7 +28,7 @@ export default async function CheckoutPage() {
     return (
       <div className="container py-12">
         <EmptyState
-          icon={ShoppingBag}
+          illustration="basket"
           title="There is nothing to check out"
           description="Your cart is empty. Add something first and come back — your saved items are still here."
           action={{ label: 'Browse products', href: '/products' }}

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ImageOff, Loader2, ShoppingBag } from 'lucide-react';
+import { Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { cn, discountPercent } from '@/lib/utils';
@@ -15,6 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { Price } from '@/components/ui/price';
 import { Rating } from '@/components/ui/rating';
 import { WishlistButton } from '@/components/storefront/wishlist-button';
+import { ProductImageFallback } from '@/components/graphics/placeholder';
+import { TopSheen } from '@/components/graphics/patterns';
 import type { CurrencyConfig } from '@/lib/config/currency';
 import type { ProductCard as ProductCardData } from '@/lib/queries/products';
 
@@ -76,8 +78,10 @@ export function ProductCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-all',
-        'hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md',
+        'group relative flex flex-col overflow-hidden rounded-xl border bg-card',
+        'transition-[transform,box-shadow,border-color] duration-200 ease-out',
+        'hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg',
+        'focus-within:-translate-y-1 focus-within:border-primary/30 focus-within:shadow-lg',
         className,
       )}
     >
@@ -96,10 +100,16 @@ export function ProductCard({
             className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="flex size-full items-center justify-center">
-            <ImageOff className="size-8 text-muted-foreground/40" aria-hidden="true" />
-          </div>
+          // Generated from the product's own id, so it is stable across pages
+          // and no two listings look alike.
+          <ProductImageFallback seed={product.id} label={product.shop_name ?? undefined} />
         )}
+
+        {/* A soft floor under the badges so they stay readable on a pale photo. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
 
         <div className="absolute left-2 top-2 flex flex-col gap-1">
           {off !== null && (
@@ -122,6 +132,8 @@ export function ProductCard({
           </div>
         )}
       </Link>
+
+      <TopSheen />
 
       <div className="absolute right-2 top-2">
         <WishlistButton productId={product.id} initialSaved={wishlisted} />

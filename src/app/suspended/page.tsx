@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ShieldAlert } from 'lucide-react';
 
 import { getSession } from '@/lib/auth/session';
 import { getSettings } from '@/lib/config/settings';
 import { Button } from '@/components/ui/button';
+import { Restricted } from '@/components/graphics/illustrations';
 
 export const metadata: Metadata = {
   title: 'Account suspended',
@@ -16,10 +16,8 @@ export default async function SuspendedPage() {
 
   return (
     <div id="main" className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-4 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-destructive/12">
-        <ShieldAlert className="size-7 text-destructive" aria-hidden="true" />
-      </div>
-      <h1 className="mt-5 font-display text-2xl font-bold">Your account is on hold</h1>
+      <Restricted className="h-36" />
+      <h1 className="mt-3 font-display text-2xl font-bold">Your account is on hold</h1>
       <p className="mt-2 text-muted-foreground">
         {session.profile?.suspended_reason
           ? session.profile.suspended_reason

@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { Mail, Phone, ShieldCheck, ShoppingBag, Truck, Undo2 } from 'lucide-react';
+import { Mail, Phone, ShieldCheck, Truck, Undo2 } from 'lucide-react';
 
 import { footerNav } from '@/lib/config/site';
 import { getSettings } from '@/lib/config/settings';
 import { Separator } from '@/components/ui/separator';
+import { Logo } from '@/components/graphics/logo';
 
 export async function SiteFooter() {
   const settings = await getSettings();
@@ -36,11 +37,8 @@ export async function SiteFooter() {
 
         <div className="grid gap-8 lg:grid-cols-[1.5fr_3fr]">
           <div>
-            <Link href="/" className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <ShoppingBag className="size-4" />
-              </span>
-              <span className="font-display text-lg font-bold">{settings.site.name}</span>
+            <Link href="/" className="inline-flex items-center gap-2">
+              <Logo name={settings.site.name} />
             </Link>
             <p className="mt-3 max-w-sm text-sm text-muted-foreground">{settings.site.tagline}</p>
             <div className="mt-4 space-y-1.5 text-sm">

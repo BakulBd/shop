@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Heart } from 'lucide-react';
 
 import { getWishlist } from '@/lib/queries/cart';
 import { getSession } from '@/lib/auth/session';
@@ -10,8 +9,7 @@ import { CartRecommendations } from '@/components/storefront/cart-recommendation
 
 export const metadata: Metadata = {
   title: 'Your wishlist',
-  robots: { index: false, follow: false },
-};
+  robots: { index: false, follow: false } };
 
 export default async function WishlistPage() {
   const [session, items, settings] = await Promise.all([getSession(), getWishlist(), getSettings()]);
@@ -21,7 +19,7 @@ export default async function WishlistPage() {
       <>
         <div className="container py-12">
           <EmptyState
-            icon={Heart}
+            illustration="basket"
             title="Sign in to save products"
             description="A wishlist needs an account so it follows you between devices — and so we can tell you when something you saved drops in price or comes back in stock."
             action={{ label: 'Sign in', href: '/login?next=%2Fwishlist' }}
@@ -61,8 +59,7 @@ export default async function WishlistPage() {
           .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0]
           ?.image_url ?? null,
       shop_name: row.product.shop.name,
-      shop_slug: row.product.shop.slug,
-    }));
+      shop_slug: row.product.shop.slug }));
 
   const unavailable = items.length - products.length;
 
@@ -78,7 +75,7 @@ export default async function WishlistPage() {
         {products.length === 0 ? (
           <>
             <EmptyState
-              icon={Heart}
+              illustration="basket"
               title="Nothing saved yet"
               description="Tap the heart on any product to keep it here. We will tell you if the price drops or it comes back in stock."
               action={{ label: 'Browse products', href: '/products' }}

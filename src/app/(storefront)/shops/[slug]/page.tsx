@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { CalendarDays, Mail, MapPin, Package, PackageSearch, Phone, Store } from 'lucide-react';
+import { CalendarDays, Mail, MapPin, Package, Phone, Store } from 'lucide-react';
 
 import { getShopBySlug, getShopCategories } from '@/lib/queries/catalog';
 import { searchProducts } from '@/lib/queries/products';
@@ -42,9 +42,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: shop.name,
       description,
       url: absoluteUrl(`/shops/${shop.slug}`),
-      images: shop.banner_url ? [{ url: shop.banner_url }] : undefined,
-    },
-  };
+      images: shop.banner_url ? [{ url: shop.banner_url }] : undefined } };
 }
 
 export default async function ShopPage({ params, searchParams }: PageProps) {
@@ -199,7 +197,7 @@ export default async function ShopPage({ params, searchParams }: PageProps) {
 
         {products.length === 0 ? (
           <EmptyState
-            icon={PackageSearch}
+            illustration="parcel"
             title="Nothing listed here yet"
             description={`${shop.name} has not published products matching this view. Try clearing the filter or browse the whole marketplace.`}
             action={{ label: 'All products', href: '/products' }}

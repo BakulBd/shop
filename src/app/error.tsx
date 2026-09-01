@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
+import { Home, RotateCcw } from 'lucide-react';
 
+import { SomethingBroke } from '@/components/graphics/illustrations';
 import { Button } from '@/components/ui/button';
 import { rethrowFrameworkErrors } from '@/components/error-boundary-content';
 
@@ -30,9 +31,7 @@ export default function ErrorBoundary({
   return (
     <main id="main" className="flex min-h-dvh items-center justify-center px-4 py-16">
       <div className="w-full max-w-md text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/12">
-          <AlertTriangle className="size-7 text-destructive" aria-hidden="true" />
-        </div>
+        <SomethingBroke className="mx-auto h-36" />
 
         <h1 className="mt-5 font-display text-2xl font-bold">Something went wrong</h1>
         <p className="mt-2 text-muted-foreground">

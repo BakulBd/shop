@@ -15,6 +15,37 @@ const C = { reset: '[0m', dim: '[2m', red: '[31m', bold: '[1m' };
 /** Licences that would change this project's own obligations if they appeared. */
 const COPYLEFT = /^(GPL|AGPL|LGPL|SSPL|EUPL|CDDL|MPL|OSL)/i;
 
+/**
+ * Packages whose licence has been read and accepted, with the reason recorded
+ * in NOTICE. `--check` reports these but does not fail on them — the gate
+ * exists to catch something *new* arriving, not to stay red forever over a
+ * decision that has already been made.
+ *
+ * Matched by name without the version, so a patch bump does not re-trigger it.
+ * A major bump is worth re-reading anyway, which is why the version is printed.
+ */
+const REVIEWED = new Set([
+  // Prebuilt libvips for Next.js image optimisation: unmodified, dynamically
+  // loaded, not statically linked — the case the LGPL explicitly permits.
+  '@img/sharp-libvips-linux-x64',
+  '@img/sharp-libvips-linuxmusl-x64',
+  '@img/sharp-libvips-darwin-arm64',
+  '@img/sharp-libvips-darwin-x64',
+  '@img/sharp-libvips-linux-arm',
+  '@img/sharp-libvips-linux-arm64',
+  '@img/sharp-libvips-linux-s390x',
+  '@img/sharp-libvips-linuxmusl-arm64',
+  '@img/sharp-libvips-win32-arm64',
+  '@img/sharp-libvips-win32-ia32',
+  '@img/sharp-libvips-win32-x64',
+]);
+
+/** Strips the trailing @version from a `name@1.2.3` key. */
+function packageName(spec) {
+  const at = spec.lastIndexOf('@');
+  return at > 0 ? spec.slice(0, at) : spec;
+}
+
 let tree;
 try {
   tree = JSON.parse(
@@ -45,17 +76,26 @@ const found = new Map();
 const rows = [...found.entries()].sort(([a], [b]) => a.localeCompare(b));
 const counts = new Map();
 const flagged = [];
+const reviewed = [];
 
 for (const [pkg, license] of rows) {
   const text = typeof license === 'string' ? license : (license?.type ?? 'UNKNOWN');
   counts.set(text, (counts.get(text) ?? 0) + 1);
-  if (text === 'UNKNOWN' || COPYLEFT.test(text)) flagged.push([pkg, text]);
+
+  if (text === 'UNKNOWN' || COPYLEFT.test(text)) {
+    (REVIEWED.has(packageName(pkg)) ? reviewed : flagged).push([pkg, text]);
+  }
   console.log(`${pkg.padEnd(52)} ${text}`);
 }
 
 console.log(`\n${C.bold}${rows.length} production dependencies${C.reset}`);
 for (const [license, count] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
   console.log(`  ${String(count).padStart(4)}  ${license}`);
+}
+
+if (reviewed.length) {
+  console.log(`\n${C.dim}Reviewed and accepted — see NOTICE:${C.reset}`);
+  for (const [pkg, license] of reviewed) console.log(`${C.dim}  ${pkg} — ${license}${C.reset}`);
 }
 
 if (flagged.length) {
@@ -65,7 +105,13 @@ if (flagged.length) {
 
 if (process.argv.includes('--check') && flagged.length) {
   console.log(
-    `\n${C.dim}A copyleft or unlicensed dependency changes what this project may promise.${C.reset}`,
+    `\n${C.dim}A copyleft or unlicensed dependency changes what this project may promise.\n` +
+      `Read it, then either replace it or add it to REVIEWED in this file and\n` +
+      `record the reasoning in NOTICE.${C.reset}`,
   );
   process.exit(1);
+}
+
+if (process.argv.includes('--check')) {
+  console.log(`\n${C.bold}No unreviewed copyleft or unlicensed dependencies.${C.reset}`);
 }

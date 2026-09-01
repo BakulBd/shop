@@ -4,6 +4,7 @@ import { Home, PackageSearch, Search, Store } from 'lucide-react';
 
 import { siteConfig } from '@/lib/config/site';
 import { Button } from '@/components/ui/button';
+import { NoResults } from '@/components/graphics/illustrations';
 
 export const metadata: Metadata = {
   title: 'Page not found',
@@ -14,9 +15,10 @@ export default function NotFound() {
   return (
     <main id="main" className="flex min-h-dvh items-center justify-center px-4 py-16">
       <div className="w-full max-w-md text-center">
-        <p className="font-display text-6xl font-extrabold text-primary/20">404</p>
+        <NoResults className="mx-auto h-36" />
 
-        <h1 className="mt-2 font-display text-2xl font-bold">We could not find that page</h1>
+        <p className="mt-2 font-display text-5xl font-extrabold text-primary/25">404</p>
+        <h1 className="mt-1 font-display text-2xl font-bold">We could not find that page</h1>
         <p className="mt-2 text-muted-foreground">
           The link may be out of date, or the product or shop it pointed to is no longer listed.
         </p>

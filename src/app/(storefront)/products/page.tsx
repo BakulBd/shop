@@ -1,16 +1,14 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight, PackageSearch, SearchX } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 import { searchProducts } from '@/lib/queries/products';
 import { getCategoryWithDescendants, getFlatCategories, listShops } from '@/lib/queries/catalog';
 import { getWishlistProductIds } from '@/lib/queries/cart';
 import { getSettings } from '@/lib/config/settings';
 import { productSearchSchema } from '@/lib/validations/commerce';
-import {
-  breadcrumbLd, collectionPageLd, itemListLd, jsonLdScript,
-} from '@/lib/seo/structured-data';
+import { breadcrumbLd, collectionPageLd, itemListLd, jsonLdScript } from '@/lib/seo/structured-data';
 import { siteConfig } from '@/lib/config/site';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductFilters, SortSelect } from '@/components/storefront/product-filters';
@@ -38,8 +36,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       : `Browse every product on ${siteConfig.name} — filter by category, shop, price and rating.`,
     alternates: { canonical: q ? `/products?q=${encodeURIComponent(q)}` : '/products' },
     // Filtered permutations are near-infinite; only the clean views get indexed.
-    robots: Object.keys(params).length > 1 ? { index: false, follow: true } : undefined,
-  };
+    robots: Object.keys(params).length > 1 ? { index: false, follow: true } : undefined };
 }
 
 export default async function ProductsPage({ searchParams }: PageProps) {
@@ -62,8 +59,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       searchProducts({
         ...params,
         categoryIds: categoryTree?.ids,
-        shopIds: shopId ? [shopId] : undefined,
-      }),
+        shopIds: shopId ? [shopId] : undefined }),
       getFlatCategories(),
       listShops({ limit: 60, sort: 'popular' }),
       getSettings(),
@@ -168,7 +164,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
             {products.length === 0 ? (
               <div className="space-y-10">
                 <EmptyState
-                  icon={params.q ? SearchX : PackageSearch}
+                  illustration="search"
                   title={params.q ? `No results for “${params.q}”` : 'No products match those filters'}
                   description={
                     params.q
@@ -213,8 +209,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 /** Trending products, shown when a search or filter combination finds nothing. */
 async function FallbackSuggestions({
   currency,
-  wishlist,
-}: {
+  wishlist }: {
   currency: Awaited<ReturnType<typeof getSettings>>['currency'];
   wishlist: Set<string>;
 }) {

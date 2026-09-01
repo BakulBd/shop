@@ -82,7 +82,7 @@ export default async function MyReviewsPage() {
 
       {reviews.length === 0 ? (
         <EmptyState
-          icon={Star}
+          illustration="reviews"
           title="You have not written a review yet"
           description="Once an order is delivered you can rate what you bought — verified reviews help other shoppers decide."
           action={{ label: 'View my orders', href: '/account/orders' }}
