@@ -92,8 +92,25 @@ describe('cart and checkout inputs', () => {
     expect(parsed.discount).toBeUndefined();
   });
 
-  it('only allows payment methods the server supports', () => {
-    expect(checkoutSchema.safeParse({ address_id: uuid, payment_method: 'free' }).success).toBe(false);
+  it('rejects a malformed payment method before it costs a round trip', () => {
+    // The schema validates *shape*. Which methods are actually allowed is a
+    // platform setting, checked by `payment_method_allowed()` inside
+    // `place_order()` — so enabling a gateway is an administrator action rather
+    // than a deployment, and a disabled one is refused whatever the browser
+    // sends. That property is asserted in the database suite.
+    for (const bad of ['', ' ', 'COD', 'cod;drop', 'a'.repeat(40), 'has space']) {
+      expect(
+        checkoutSchema.safeParse({ address_id: uuid, payment_method: bad }).success,
+        `"${bad}" should not parse`,
+      ).toBe(false);
+    }
+
+    for (const good of ['cod', 'piprapay', 'mock']) {
+      expect(
+        checkoutSchema.safeParse({ address_id: uuid, payment_method: good }).success,
+        `"${good}" should parse`,
+      ).toBe(true);
+    }
   });
 });
 

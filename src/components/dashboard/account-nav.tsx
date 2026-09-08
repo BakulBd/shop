@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  Bell, Heart, LayoutDashboard, MapPin, Package, Settings, ShieldCheck, Star, Undo2, User,
+  Bell, Coins, Heart, LayoutDashboard, MapPin, Package, Settings, ShieldCheck, Star, Undo2, User,
 } from 'lucide-react';
 
 import { DashboardShell, type NavGroup } from '@/components/dashboard/shell';
@@ -28,6 +28,7 @@ export function AccountShell({
         { href: '/account/returns', label: 'Returns', icon: Undo2 },
         { href: '/wishlist', label: 'Wishlist', icon: Heart },
         { href: '/account/reviews', label: 'Reviews', icon: Star },
+        { href: '/account/rewards', label: 'Points & referrals', icon: Coins },
         { href: '/account/notifications', label: 'Notifications', icon: Bell, badge: unread },
       ],
     },

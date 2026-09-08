@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-
   "//": [
     "The Supabase project is in ap-northeast-1 (Tokyo). Almost every page here",
     "is server-rendered against it, so the single biggest latency win is putting",
@@ -9,10 +8,10 @@
     "first byte saved by edge placement. hnd1 is Vercel's Tokyo region.",
     "If you move the Supabase project, change this to match it."
   ],
-  "regions": ["hnd1"],
-
+  "regions": [
+    "hnd1"
+  ],
   "framework": "nextjs",
-
   "crons": [
     {
       "path": "/api/cron/keepalive",
@@ -21,20 +20,39 @@
     {
       "path": "/api/cron/abandoned-carts",
       "schedule": "30 10 * * *"
+    },
+    {
+      "path": "/api/cron/expire-payments",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/send-email",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/cron/flash-sales",
+      "schedule": "* * * * *"
     }
   ],
-
   "headers": [
     {
       "//": "Generated icons and the manifest change only when the site is rebranded.",
       "source": "/(icon-192.png|icon-512.png|icon-maskable.png|apple-icon)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
-      "//": "The agent-facing catalogue is public and identical for everyone, so it is worth caching at the edge — but only briefly, because it quotes live prices.",
+      "//": "The agent-facing catalogue is public and identical for everyone, so it is worth caching at the edge \u2014 but only briefly, because it quotes live prices.",
       "source": "/api/ai/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=300" }
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=60, stale-while-revalidate=300"
+        }
       ]
     }
   ]

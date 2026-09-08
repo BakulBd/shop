@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { clearGuestCart, readGuestCart } from '@/lib/guest-cart';
 import { mergeGuestCart } from '@/lib/actions/cart';
+import { claimGuestOrders } from '@/lib/actions/guest-checkout';
 import { useAuth } from '@/components/auth-context';
 
 /**
@@ -23,11 +24,17 @@ export function GuestCartSync() {
 
   React.useEffect(() => {
     if (!isAuthenticated || done.current) return;
+    done.current = true;
+
+    // Anything bought as a guest with this address joins their order history.
+    // Runs whether or not there is a basket to merge, and quietly: somebody
+    // signing in does not need a toast about orders they already knew about.
+    void claimGuestOrders().then((result) => {
+      if (result.ok && result.data.claimed > 0) router.refresh();
+    });
 
     const items = readGuestCart();
     if (!items.length) return;
-
-    done.current = true;
 
     void (async () => {
       const result = await mergeGuestCart(

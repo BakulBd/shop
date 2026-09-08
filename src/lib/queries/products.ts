@@ -296,3 +296,35 @@ export async function getFrequentlyBoughtTogether(productId: string, limit = 3) 
   };
   return { source: result?.source ?? 'copurchase', items: result?.items ?? [] };
 }
+
+/** Questions and answers shown on a product page. Answered ones come first. */
+export async function getProductQuestions(productId: string, limit = 10) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('product_questions_for', {
+    p_product_id: productId,
+    p_limit: limit,
+  });
+  if (error) {
+    logError('queries.getProductQuestions', error, { productId });
+    return [];
+  }
+  return (data ?? []) as unknown as import('@/lib/actions/questions').ProductQuestion[];
+}
+
+/**
+ * Products genuinely like this one, computed from the catalogue rather than
+ * from order history — so it still works on a marketplace that has not sold
+ * anything yet, which is exactly when a lonely product page needs it most.
+ */
+export async function getSimilarProducts(productId: string, limit = 8): Promise<ProductCard[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('similar_products', {
+    p_product_id: productId,
+    p_limit: limit,
+  });
+  if (error) {
+    logError('queries.getSimilarProducts', error, { productId });
+    return [];
+  }
+  return (data ?? []) as ProductCard[];
+}

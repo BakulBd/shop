@@ -15,7 +15,23 @@ export interface PlatformSettings {
   currency: CurrencyConfig;
   delivery: { flat_fee: number; free_over: number; per_shop_fee: number; estimated_days: number };
   tax: { enabled: boolean; rate: number; inclusive: boolean };
-  orders: { cancel_window_statuses: string[]; max_items_per_order: number; min_order_amount: number };
+  orders: {
+    cancel_window_statuses: string[];
+    max_items_per_order: number;
+    min_order_amount: number;
+    returns_enabled?: boolean;
+    return_window_days?: number;
+    /** When false, checkout redirects a guest to sign in. */
+    guest_checkout?: boolean;
+  };
+  payments: {
+    cod_enabled: boolean;
+    online_enabled: boolean;
+    /** Which registered gateway checkout offers. */
+    provider: string;
+    /** How long an unpaid online order holds its stock before being released. */
+    payment_window_minutes: number;
+  };
   registration: { customer_open: boolean; vendor_open: boolean; require_email_verification: boolean };
   moderation: { product_approval_required: boolean; review_approval_required: boolean; vendor_approval_required: boolean };
   features: { wishlist: boolean; reviews: boolean; coupons: boolean; vendor_coupons: boolean; dark_mode: boolean };
@@ -33,7 +49,15 @@ export const fallbackSettings: PlatformSettings = {
   currency: defaultCurrency,
   delivery: { flat_fee: 60, free_over: 2000, per_shop_fee: 40, estimated_days: 3 },
   tax: { enabled: false, rate: 0, inclusive: true },
-  orders: { cancel_window_statuses: ['pending', 'confirmed'], max_items_per_order: 50, min_order_amount: 0 },
+  orders: {
+    cancel_window_statuses: ['pending', 'confirmed'],
+    max_items_per_order: 50,
+    min_order_amount: 0,
+    returns_enabled: true,
+    return_window_days: 14,
+    guest_checkout: true,
+  },
+  payments: { cod_enabled: true, online_enabled: false, provider: 'piprapay', payment_window_minutes: 60 },
   registration: { customer_open: true, vendor_open: true, require_email_verification: true },
   moderation: { product_approval_required: false, review_approval_required: false, vendor_approval_required: true },
   features: { wishlist: true, reviews: true, coupons: true, vendor_coupons: true, dark_mode: true },

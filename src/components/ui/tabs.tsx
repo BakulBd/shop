@@ -40,13 +40,30 @@ const TabsTrigger = React.forwardRef<
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
+/**
+ * `keepMounted` renders every panel into the DOM and hides the inactive ones
+ * with CSS, instead of mounting only the visible one.
+ *
+ * It costs bytes, and it is worth them where the hidden panels hold content
+ * rather than controls. On a product page the reviews and the questions are the
+ * two things a search engine most wants to index and a reader most wants to
+ * find with ctrl-F — and Radix's default would leave both out of the HTML
+ * entirely. Radix still manages `hidden`, so assistive technology and tab order
+ * behave exactly as before.
+ */
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content> & { keepMounted?: boolean }
+>(({ className, keepMounted, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('mt-4 focus-visible:outline-none', className)}
+    forceMount={keepMounted ? true : undefined}
+    className={cn(
+      'mt-4 focus-visible:outline-none',
+      // forceMount leaves the panel in the tree, so it needs hiding itself.
+      keepMounted && 'data-[state=inactive]:hidden',
+      className,
+    )}
     {...props}
   />
 ));

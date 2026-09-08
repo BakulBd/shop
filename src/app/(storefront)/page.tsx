@@ -13,6 +13,8 @@ import { jsonLdScript, organizationLd, websiteLd } from '@/lib/seo/structured-da
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Hero } from '@/components/storefront/hero';
+import { FlashSaleBanner } from '@/components/storefront/flash-sale-banner';
+import { getLiveFlashSales } from '@/lib/queries/merchandising';
 import { CategoryCard } from '@/components/storefront/category-card';
 import { ProductRail } from '@/components/storefront/product-rail';
 import { ShopCard } from '@/components/storefront/shop-card';
@@ -43,6 +45,10 @@ export default async function HomePage() {
       getWishlistProductIds(),
     ]);
 
+  // Deliberately outside the cached block: a campaign that ended two minutes
+  // ago must not still be on the homepage because a cache had not expired.
+  const flashSales = await getLiveFlashSales(2);
+
   const currency = settings.currency;
   const hasCatalogue =
     rails.featured.length + rails.trending.length + rails.new_arrivals.length > 0;
@@ -54,6 +60,14 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(structuredData)} />
 
       <Hero banner={heroBanners[0]} stats={counts} />
+
+      {flashSales.length > 0 && (
+        <section className="container space-y-4 py-8" aria-label="Flash sales">
+          {flashSales.map((sale) => (
+            <FlashSaleBanner key={sale.id} sale={sale} currency={currency} />
+          ))}
+        </section>
+      )}
 
       {categories.length > 0 && (
         <section className="py-8 sm:py-10" aria-labelledby="shop-by-category">

@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { cn, formatDate } from '@/lib/utils';
 import { formatMoney, type CurrencyConfig } from '@/lib/config/currency';
 import { placeOrder } from '@/lib/actions/checkout';
+import { beginPayment } from '@/lib/actions/payments';
 import { previewCoupon } from '@/lib/actions/cart';
 import { saveAddress } from '@/lib/actions/account';
 import { Button } from '@/components/ui/button';
@@ -116,6 +117,23 @@ export function CheckoutFlow({
     });
 
     if (result.ok) {
+      // Cash on delivery is finished the moment the order exists. Anything
+      // else has to visit the gateway before it means anything, so the order
+      // is created first — holding its stock — and paid for second.
+      const chosen = paymentMethods.find((m) => m.id === paymentMethod);
+      if (chosen?.redirects) {
+        const payment = await beginPayment(result.data.order_id, paymentMethod);
+        if (payment.ok) {
+          window.location.href = payment.data.checkoutUrl;
+          return;
+        }
+        // The order exists and is holding stock; the return page explains what
+        // happened and offers a retry. The expiry job cleans up if they leave.
+        toast.error(payment.error, { description: 'Your order is saved — you can try again.' });
+        router.push(`/checkout/payment/${result.data.order_id}`);
+        return;
+      }
+
       router.push(`/checkout/success?order=${result.data.order_id}`);
       return;
     }

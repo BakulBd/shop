@@ -1,9 +1,9 @@
 'use client';
 
 import {
-  BarChart3, FileText, Flag, HeartPulse, Image as ImageIcon, LayoutDashboard,
+  BarChart3, FileText, Flag, Flame, HeartPulse, Image as ImageIcon, LayoutDashboard,
   LayoutGrid, MessageSquare, Package, Settings, ShieldCheck, ShoppingCart, Sparkles,
-  Store, Tag, Undo2, UserCheck, Users,
+  Store, Tag, Undo2, UserCheck, Users, Wallet,
 } from 'lucide-react';
 
 import { DashboardShell, type NavGroup } from '@/components/dashboard/shell';
@@ -30,6 +30,7 @@ export function AdminShell({
     reviews?: number;
     reports?: number;
     returns?: number;
+    payouts?: number;
     orders?: number;
   };
   children: React.ReactNode;
@@ -93,7 +94,13 @@ export function AdminShell({
     {
       title: 'Merchandising',
       items: [
-        ...(allow('coupons.write') ? [{ href: '/admin/coupons', label: 'Coupons', icon: Tag }] : []),
+        ...(allow('coupons.write')
+          ? [{ href: '/admin/coupons', label: 'Coupons', icon: Tag },
+             { href: '/admin/flash-sales', label: 'Flash sales', icon: Flame }]
+          : []),
+        ...(allow('payouts.read')
+          ? [{ href: '/admin/payouts', label: 'Payouts', icon: Wallet, badge: queues?.payouts }]
+          : []),
         ...(allow('banners.write')
           ? [{ href: '/admin/banners', label: 'Banners', icon: ImageIcon }]
           : []),

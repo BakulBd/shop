@@ -24,7 +24,8 @@
     "verify:live": "node scripts/verify-live.mjs",
     "verify:rpcs": "node scripts/verify-rpcs.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
-    "licenses": "node scripts/licenses.mjs"
+    "licenses": "node scripts/licenses.mjs",
+    "verify:payments": "node scripts/verify-payments.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.1",

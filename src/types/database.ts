@@ -41,6 +41,8 @@ export type AdminPermission =
   | 'analytics.read'
   | 'settings.write'
   | 'audit_logs.read'
+  | 'payouts.read'
+  | 'payouts.write'
   | 'admins.manage';
 
 export interface Profile {

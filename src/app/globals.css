@@ -164,6 +164,37 @@
   }
 }
 
+@media print {
+  /* Anything the reader cannot act on should not cost them a sheet of paper. */
+  header[class*='sticky'],
+  footer,
+  nav,
+  [data-print-hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  /* Browsers drop backgrounds by default, which turns a dark badge into
+     invisible text. This asks them to keep the ones that carry meaning. */
+  .print-colour {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a[href]::after {
+    content: '';
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}
+
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;

@@ -10,7 +10,13 @@ import { prepareCsp, withCsp } from '@/lib/security/csp';
  * see — Row Level Security does that, independently, on every query. Bypassing
  * this middleware would only get an attacker a page that renders nothing.
  */
-const PROTECTED_PREFIXES = ['/account', '/vendor', '/admin', '/checkout'];
+/**
+ * `/checkout` is deliberately absent: guests check out too, and the page itself
+ * decides — serving the guest flow, or redirecting to sign-in when the
+ * marketplace has switched guest checkout off. Bouncing them here would make
+ * that setting unreachable.
+ */
+const PROTECTED_PREFIXES = ['/account', '/vendor', '/admin'];
 const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
 
 export async function middleware(request: NextRequest) {

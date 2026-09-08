@@ -37,6 +37,18 @@ const PASSWORD = process.argv[3] || process.env.DEMO_PASSWORD;
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+/**
+ * Service role, used only to tidy up after checks that write. Never to assert a
+ * security property — a check that passes because it bypassed RLS proves
+ * nothing.
+ */
+// Named `service` rather than `admin`: main() already binds `admin` to a
+// signed-in session, and a same-named const would sit in its temporal dead zone
+// for the whole function.
+const service = createClient(URL_, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { persistSession: false },
+});
+
 if (!PASSWORD) throw new Error('Usage: node scripts/verify-ui.mjs <base-url> <demo-password>');
 
 const ref = new URL(URL_).hostname.split('.')[0];
@@ -201,6 +213,12 @@ async function main() {
   }
 
   await visit('', '/products?q=zzzznothing', { mustContain: ['Popular right now'] });
+
+  await visit('', '/products/aurora-over-ear-headphones', {
+    // similar_products needs no order history, so this rail must appear even on
+    // a catalogue that has never sold anything.
+    mustContain: ['Similar products', 'Questions'],
+  });
 
   {
     // Reviews are embedded through a view that has two foreign keys to
@@ -445,6 +463,241 @@ async function main() {
     }
   }
 
+  console.log('\nGuest checkout');
+
+  {
+    const guest = createClient(URL_, ANON, { auth: { persistSession: false } });
+
+    // A guest reaches checkout rather than being bounced to sign in. This was
+    // gated by middleware, so a regression here is silent: the page still works
+    // for signed-in users and simply becomes unreachable for everyone else.
+    const page = await fetch(`${BASE}/checkout`, { redirect: 'manual' });
+    report(page.status === 200, 'a guest reaches checkout', `status ${page.status}`);
+    report(
+      (await page.text()).includes('No account needed'),
+      'and is told no account is needed',
+      'the guest flow did not render',
+    );
+
+    // A real purchase, with a forged unit price in the payload.
+    const email = `verify-${Date.now()}@example.test`;
+    const { data: order, error } = await guest.rpc('place_guest_order', {
+      p_items: [
+        { product_id: 'e0000000-0000-4000-8000-000000000001', quantity: 1, unit_price: 1 },
+      ],
+      p_email: email,
+      p_full_name: 'Verify Guest',
+      p_phone: '01700000000',
+      p_address: { address_line: '1 Verify Road', city: 'Dhaka', country: 'Bangladesh' },
+      p_payment_method: 'cod',
+      p_coupon_code: null,
+      p_notes: null,
+    });
+
+    report(!error && order?.ok, 'a guest can place a real order', error?.message);
+
+    if (order?.ok) {
+      const { data: live } = await guest.rpc('ai_product', {
+        p_id: 'e0000000-0000-4000-8000-000000000001',
+        p_slug: null,
+      });
+      report(
+        Number(order.subtotal) === Number(live.price),
+        'the forged unit price in the payload is ignored',
+        `charged ${order.subtotal} against a live price of ${live.price}`,
+      );
+      report(order.guest_token !== null, 'a tracking token is issued', 'no token');
+
+      // The token is the only key: the order row itself must be unreadable.
+      const direct = await guest.from('orders').select('id').eq('id', order.order_id);
+      report(
+        Boolean(direct.error) || (direct.data ?? []).length === 0,
+        'the order row itself stays unreadable without the token',
+        `read ${(direct.data ?? []).length} rows`,
+      );
+
+      // The emailed link should hand the token to a cookie and redirect, so it
+      // never reaches the rendered HTML at all.
+      const bounce = await fetch(`${BASE}/orders/track?token=${order.guest_token}`, {
+        redirect: 'manual',
+      });
+      report(
+        bounce.status === 307 || bounce.status === 302,
+        'the emailed link redirects rather than rendering with the token in the URL',
+        `status ${bounce.status}`,
+      );
+
+      // A page cannot set a cookie, so the token is stored by a route handler.
+      const hop = await fetch(`${BASE}/orders/track/claim?token=${order.guest_token}`, {
+        redirect: 'manual',
+      });
+      const setCookie = hop.headers.get('set-cookie') ?? '';
+      report(
+        setCookie.includes('bazario_track') && /httponly/i.test(setCookie),
+        'the token is moved into an httpOnly cookie',
+        setCookie.slice(0, 120),
+      );
+      report(
+        /path=\/orders\/track/i.test(setCookie),
+        'and scoped to the tracking path, so it rides along with nothing else',
+        setCookie.slice(0, 120),
+      );
+
+      // Follow the redirect with the cookie, as a browser would.
+      const jar = setCookie.split(';')[0];
+      const tracked = await fetch(`${BASE}/orders/track`, { headers: { cookie: jar } });
+      const trackedHtml = await tracked.text();
+      report(
+        tracked.status === 200 && trackedHtml.includes(order.order_number),
+        'the order is shown once the cookie is set',
+        `status ${tracked.status}`,
+      );
+      // A shared screenshot of view-source must not hand over access.
+      report(
+        !trackedHtml.includes(order.guest_token),
+        'and the token never appears in the page body',
+        'the tracking token is visible in the rendered HTML',
+      );
+      report(
+        /noindex/i.test(tracked.headers.get('x-robots-tag') ?? '') ||
+          trackedHtml.includes('noindex'),
+        'the tracking page is never indexed',
+        String(tracked.headers.get('x-robots-tag')),
+      );
+
+      // Clean up: this placed a real order against the live project, and
+      // stock was decremented when it was created.
+      //
+      // Marking the row cancelled with a plain update is *not* enough — that
+      // leaves the reserved units gone, so every run of this suite would quietly
+      // eat one unit of inventory. Stock is restored the same way the expiry job
+      // does it, per sub-order, before the order is closed.
+      const { data: subOrders } = await service
+        .from('order_shops')
+        .select('id')
+        .eq('order_id', order.order_id);
+
+      for (const sub of subOrders ?? []) {
+        await service.rpc('restore_order_shop_stock', {
+          p_order_shop_id: sub.id,
+          p_reason: 'order_cancelled',
+        });
+      }
+
+      await service
+        .from('order_shops')
+        .update({ status: 'cancelled' })
+        .eq('order_id', order.order_id);
+      await service
+        .from('orders')
+        .update({
+          order_status: 'cancelled',
+          payment_status: 'failed',
+          cancelled_at: new Date().toISOString(),
+          cancelled_reason: 'verify:ui cleanup',
+        })
+        .eq('id', order.order_id);
+    }
+
+    const bad = await fetch(`${BASE}/orders/track`, {
+      headers: { cookie: 'bazario_track=00000000-0000-4000-8000-0000000000ff' },
+    });
+    report(
+      (await bad.text()).includes('no longer works'),
+      'a wrong token is a dead end rather than an oracle',
+      'a bogus token revealed something',
+    );
+  }
+
+  console.log('\nReviews & price transparency');
+
+  {
+    const html = await fetch(`${BASE}/products/aurora-over-ear-headphones`).then((r) => r.text());
+    report(html.includes('Was this helpful'), 'reviews can be voted on', 'no helpfulness control');
+    report(
+      html.includes('Most helpful'),
+      'reviews default to most helpful rather than newest',
+      'no sort control',
+    );
+    // The chart deliberately renders nothing below three data points — a line
+    // between the only two prices ever recorded is not a history. So the
+    // assertion is conditional on there being one, and checks the *rule* holds
+    // in both directions rather than demanding the chart unconditionally.
+    const priced = createClient(URL_, ANON, { auth: { persistSession: false } });
+    const { data: history } = await priced.rpc('price_history_for', {
+      p_product_id: 'e0000000-0000-4000-8000-000000000001',
+      p_days: 90,
+    });
+    const points = history?.points?.length ?? 0;
+
+    report(
+      points >= 3 ? html.includes('Price over the last') : !html.includes('Price over the last'),
+      points >= 3
+        ? 'the product page shows what it has actually cost'
+        : `no chart drawn from only ${points} data point(s), which is correct`,
+      `${points} points, chart ${html.includes('Price over the last') ? 'shown' : 'hidden'}`,
+    );
+
+    // The figure a discount must legally be measured against is always
+    // computed, whether or not there is enough history to draw.
+    report(
+      history !== null && history.lowest_30d !== undefined,
+      'the 30-day lowest price is computed for every product',
+      JSON.stringify(history ?? {}).slice(0, 120),
+    );
+    report(
+      Number(history?.genuine_discount ?? 0) === 0 ||
+        Number(history.lowest_30d) > Number(history.current),
+      'a discount is only claimed when the price really is below the 30-day low',
+      JSON.stringify({ d: history?.genuine_discount, low: history?.lowest_30d, now: history?.current }),
+    );
+
+    // The review API returns the reader's own vote, so it must never be cached.
+    const api = await fetch(`${BASE}/api/reviews?product=e0000000-0000-4000-8000-000000000001`);
+    const page = await api.json();
+    report(
+      api.status === 200 && Array.isArray(page.reviews) && typeof page.breakdown === 'object',
+      'the review API returns rows and facet counts',
+      JSON.stringify(page).slice(0, 120),
+    );
+    report(
+      (api.headers.get('cache-control') ?? '').includes('private'),
+      'and is never cached publicly, because it carries the reader own vote',
+      String(api.headers.get('cache-control')),
+    );
+  }
+
+  console.log('\nHonest merchandising');
+
+  {
+    const html = await fetch(`${BASE}/products/aurora-over-ear-headphones`).then((r) => r.text());
+
+    // Scarcity is only claimed when it is true. Stock is read through the
+    // public API — the same anonymous view the page itself renders from.
+    const probe = createClient(URL_, ANON, { auth: { persistSession: false } });
+    const { data: stock } = await probe
+      .from('products')
+      .select('stock_quantity, low_stock_threshold')
+      .eq('slug', 'aurora-over-ear-headphones')
+      .single();
+    const genuinelyLow =
+      stock.stock_quantity > 0 && stock.stock_quantity <= Math.max(stock.low_stock_threshold, 1);
+    report(
+      genuinelyLow || !/only \d+ left/i.test(html),
+      'no fabricated scarcity on a well-stocked product',
+      `claims low stock with ${stock.stock_quantity} on hand`,
+    );
+
+    // The countdown takes an absolute deadline, never a duration — a component
+    // that could be seeded with "4 hours" is one that restarts on refresh.
+    const countdown = await fetch(`${BASE}/`).then((r) => r.text());
+    report(
+      !/data-countdown-duration|countdownSeconds/i.test(countdown),
+      'no duration-seeded countdown anywhere on the homepage',
+      'found a countdown that could restart on reload',
+    );
+  }
+
   console.log('\nSecurity headers');
 
   {
@@ -574,6 +827,7 @@ async function main() {
     '/account/reviews',
     '/account/privacy',
     '/account/returns',
+    '/account/rewards',
     '/wishlist',
     '/cart',
   ]) {
@@ -601,6 +855,15 @@ async function main() {
     mustNotContain: ['in your catalogue', 'Awaiting review'],
   });
 
+  await visit(customer, '/vendor/payouts', {
+    expect: 307,
+    mustNotContain: ['Available now', 'Earnings ledger', 'platform commission'],
+  });
+  await visit(customer, '/admin/payouts', {
+    expect: 307,
+    mustNotContain: ['Owed now', 'Commission earned', 'Balances by shop'],
+  });
+
   console.log('\nVendor');
   for (const route of [
     '/vendor',
@@ -616,6 +879,10 @@ async function main() {
     '/vendor/settings',
     '/vendor/assistant',
     '/vendor/returns',
+    '/vendor/payouts',
+    '/vendor/questions',
+    '/vendor/products/import',
+    '/vendor/flash-sales',
   ]) {
     await visit(vendor, route);
   }
@@ -644,6 +911,8 @@ async function main() {
     '/admin/settings',
     '/admin/copilot',
     '/admin/returns',
+    '/admin/payouts',
+    '/admin/flash-sales',
   ]) {
     await visit(admin, route);
   }

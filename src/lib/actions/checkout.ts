@@ -23,6 +23,7 @@ export async function placeOrder(input: {
   payment_method: string;
   coupon_code?: string | null;
   notes?: string | null;
+  redeem_points?: number;
 }): Promise<ActionResult<PlaceOrderResult>> {
   return guarded('checkout.placeOrder', async () => {
     const parsed = checkoutSchema.safeParse(input);
@@ -44,6 +45,11 @@ export async function placeOrder(input: {
       p_payment_method: parsed.data.payment_method,
       p_coupon_code: parsed.data.coupon_code,
       p_notes: parsed.data.notes,
+      // How many points the shopper *asked* to spend. What actually happens is
+      // decided by redeem_points() inside the same transaction: it checks the
+      // balance, the minimum and the cap. Sending a large number here gets
+      // whatever they really hold, and never more than the goods are worth.
+      p_redeem_points: input.redeem_points ?? 0,
     });
 
     if (error) return actionFail(toUserMessage(error));

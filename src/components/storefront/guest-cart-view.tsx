@@ -319,19 +319,22 @@ export function GuestCartView({
             </span>
           </div>
 
+          {/* Checking out is the primary action; signing in is an option, not a
+              toll gate. Requiring registration before payment is consistently
+              near the top of every checkout-abandonment study. */}
           <Button asChild size="lg" className="mt-5 w-full">
-            <Link href="/login?next=%2Fcheckout">
-              Sign in to check out
+            <Link href="/checkout">
+              Check out
               <ArrowRight className="size-4" />
             </Link>
           </Button>
 
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            New here?{' '}
-            <Link href="/register?next=%2Fcheckout" className="font-medium text-foreground hover:underline">
-              Create an account
+            No account needed.{' '}
+            <Link href="/login?next=%2Fcheckout" className="font-medium text-foreground hover:underline">
+              Sign in
             </Link>{' '}
-            — takes under a minute.
+            if you would rather keep your orders in one place.
           </p>
 
           <Button asChild variant="ghost" size="sm" className="mt-2 w-full">

@@ -40,7 +40,18 @@ export const updateCartItemSchema = z.object({
 
 export const checkoutSchema = z.object({
   address_id: uuid,
-  payment_method: z.enum(['cod'], { message: 'Choose a payment method.' }),
+  /**
+   * Which gateway, not whether it is allowed. `place_order()` records the
+   * method and `begin_payment()` re-checks the order before any money moves, so
+   * the authority is in the database — this only rejects obvious nonsense
+   * before a round trip.
+   */
+  payment_method: z
+    .string()
+    .trim()
+    .min(2, 'Choose a payment method.')
+    .max(32)
+    .regex(/^[a-z0-9_-]+$/, 'Choose a payment method.'),
   coupon_code: z
     .string()
     .trim()

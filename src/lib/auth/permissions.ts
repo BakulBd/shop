@@ -54,6 +54,14 @@ export const permissionGroups: {
     ],
   },
   {
+    group: 'Money',
+    description: 'Vendor earnings and transfers',
+    permissions: [
+      { key: 'payouts.read', label: 'View payouts', description: 'What each shop is owed and what has been paid.' },
+      { key: 'payouts.write', label: 'Settle payouts', description: 'Approve, decline and record transfers. Grant sparingly.' },
+    ],
+  },
+  {
     group: 'Platform',
     description: 'Analytics, settings and audit',
     permissions: [

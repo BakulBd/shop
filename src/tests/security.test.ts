@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { AppError, toUserMessage } from '@/lib/errors';
 import { rateLimit, rateLimitMessage } from '@/lib/rate-limit';
-import { getPaymentProvider, paymentMethods, registerPaymentProvider } from '@/lib/payments/registry';
+import {
+  configuredProviders, getPaymentProvider, paymentMethodsFor, registerPaymentProvider,
+} from '@/lib/payments/registry';
+import type { PaymentProvider } from '@/lib/payments/types';
 import { validateImage, pathFromPublicUrl, BUCKETS } from '@/lib/storage';
 
 describe('error messages never leak internals', () => {
@@ -74,36 +77,62 @@ describe('rate limiting', () => {
 });
 
 describe('payment provider registry', () => {
-  it('ships cash on delivery as the only enabled method', () => {
-    const enabled = paymentMethods.filter((m) => m.available);
+  it('offers cash on delivery and nothing else until a gateway is configured', () => {
+    const options = paymentMethodsFor({ cod_enabled: true, online_enabled: false });
+    const enabled = options.filter((m) => m.available);
     expect(enabled).toHaveLength(1);
     expect(enabled[0].id).toBe('cod');
   });
 
-  it('lists future providers so the roadmap is visible but disabled', () => {
-    const card = paymentMethods.find((m) => m.id === 'card');
-    expect(card?.available).toBe(false);
+  it('shows an unconfigured gateway disabled, with the reason', () => {
+    const options = paymentMethodsFor({ cod_enabled: true, online_enabled: true, provider: 'piprapay' });
+    const gateway = options.find((m) => m.id === 'piprapay');
+    // Hiding it would leave an administrator guessing why card payment never
+    // appeared; the reason has to be on screen.
+    expect(gateway).toBeDefined();
+    expect(gateway?.available).toBe(false);
+    expect(gateway?.unavailableReason).toMatch(/API key|switched off/i);
+  });
+
+  it('says so when cash on delivery is switched off', () => {
+    const cod = paymentMethodsFor({ cod_enabled: false }).find((m) => m.id === 'cod');
+    expect(cod?.available).toBe(false);
+    expect(cod?.unavailableReason).toMatch(/switched off/i);
+  });
+
+  it('never lists a gateway that was not selected in settings', () => {
+    const options = paymentMethodsFor({ online_enabled: true, provider: 'something-else' });
+    expect(options.map((m) => m.id)).toEqual(['cod']);
   });
 
   it('resolves a registered provider and ignores unknown ids', () => {
-    expect(getPaymentProvider('cod')?.id).toBe('cod');
+    expect(getPaymentProvider('piprapay')?.id).toBe('piprapay');
     expect(getPaymentProvider('bitcoin')).toBeUndefined();
   });
 
+  it('reports only providers whose keys are actually present', () => {
+    // Neither key is set in the test environment, so nothing is configured —
+    // which is exactly the state a fresh deployment starts in.
+    expect(configuredProviders().map((p) => p.id)).not.toContain('piprapay');
+  });
+
   it('accepts a new provider without touching checkout', () => {
-    registerPaymentProvider({
+    const gateway: PaymentProvider = {
       id: 'test-gateway',
-      async createPayment() {
-        return { status: 'pending' as const, redirectUrl: 'https://gateway.test/pay' };
+      label: 'Test',
+      description: 'A gateway registered at runtime.',
+      redirects: true,
+      isConfigured: () => true,
+      async createSession() {
+        return { reference: 'ref_1', checkoutUrl: 'https://gateway.test/pay' };
       },
       async verifyWebhook() {
-        return { status: 'paid' as const, orderId: 'x' };
+        return { reference: 'ref_1', status: 'paid', amount: 100, raw: {} };
       },
-      async refund() {
-        return { status: 'paid' as const };
-      },
-    });
+    };
+    registerPaymentProvider(gateway);
     expect(getPaymentProvider('test-gateway')?.id).toBe('test-gateway');
+    expect(configuredProviders().map((p) => p.id)).toContain('test-gateway');
   });
 });
 

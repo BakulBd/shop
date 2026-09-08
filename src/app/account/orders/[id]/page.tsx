@@ -12,11 +12,13 @@ import { formatDate, formatDateTime } from '@/lib/utils';
 import { PageHeader } from '@/components/dashboard/shell';
 import { OrderTimeline } from '@/components/dashboard/order-timeline';
 import { CancelOrderButton } from '@/components/dashboard/cancel-order-button';
+import { ReorderButton } from '@/components/dashboard/reorder-button';
 import { RequestReturnDialog } from '@/components/returns/request-return-dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = { title: 'Order details' };
 
@@ -59,6 +61,12 @@ export default async function OrderDetailPage({ params }: PageProps) {
           <>
             <StatusBadge status={order.order_status} />
             <StatusBadge status={order.payment_status} />
+            <ReorderButton orderId={order.id} />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/account/orders/${order.id}/invoice`}>
+                <Receipt className="size-4" /> Invoice
+              </Link>
+            </Button>
             {canCancel && <CancelOrderButton orderId={order.id} orderNumber={order.order_number} />}
           </>
         }

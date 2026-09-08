@@ -4,14 +4,13 @@ import type { Metadata } from 'next';
 import { ChevronRight, Package, ShieldCheck, Store, Truck, Undo2 } from 'lucide-react';
 
 import {
-  getAlsoBought, getFrequentlyBoughtTogether, getProductBySlug, getProductReviews, getShopProducts,
+  getAlsoBought, getFrequentlyBoughtTogether, getProductBySlug, getProductQuestions, getProductReviews, getShopProducts, getSimilarProducts,
 } from '@/lib/queries/products';
 import { getWishlistProductIds } from '@/lib/queries/cart';
 import { getSettings } from '@/lib/config/settings';
 import { siteConfig } from '@/lib/config/site';
 import { absoluteUrl, truncate } from '@/lib/utils';
 import { breadcrumbLd, jsonLdScript, productLd } from '@/lib/seo/structured-data';
-import { createClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Rating } from '@/components/ui/rating';
 import { Separator } from '@/components/ui/separator';
@@ -19,11 +18,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProductDetailClient } from '@/components/storefront/product-detail-client';
 import { ProductRail } from '@/components/storefront/product-rail';
-import { ReviewList, ReviewSummary, WriteReviewDialog } from '@/components/storefront/reviews';
+import { ReviewSummary, WriteReviewDialog } from '@/components/storefront/reviews';
+import { ReviewBoard } from '@/components/storefront/review-list';
+import { PriceHistoryChart } from '@/components/storefront/price-history';
 import { FrequentlyBoughtTogether } from '@/components/storefront/frequently-bought';
 import { RecentlyViewed, RecordProductView } from '@/components/storefront/recently-viewed';
 import { ShareButton } from '@/components/storefront/share-button';
 import { TrackEvent } from '@/components/shared/track-event';
+import { ProductQuestions } from '@/components/storefront/product-questions';
+import { FlashSaleNotice, ProductSignalRow } from '@/components/storefront/product-signals';
+import { Countdown } from '@/components/storefront/countdown';
+import { getProductSignals } from '@/lib/queries/merchandising';
+import { getPriceHistory, getReviewPage } from '@/lib/queries/engagement';
 import { CompareToggle } from '@/components/storefront/compare-toggle';
 import { PriceAlertButton } from '@/components/storefront/price-alert-button';
 
@@ -93,9 +99,16 @@ export default async function ProductPage({ params }: PageProps) {
     getWishlistProductIds(),
   ]);
 
-  // Popularity signal. Fire-and-forget: a failed counter must not break the page.
-  const supabase = await createClient();
-  void supabase.rpc('increment_product_view', { p_product_id: product.id });
+  // Discovery that does not need order history, and the questions a shopper
+  // wants answered before buying rather than after.
+  const [similar, questions, signals, reviewPage, priceHistory] = await Promise.all([
+    getSimilarProducts(product.id, 8),
+    getProductQuestions(product.id, 10),
+    getProductSignals(product.id),
+    getReviewPage(product.id),
+    getPriceHistory(product.id, 90),
+  ]);
+
 
 
   // One source of truth for the facts: the same values the /api/ai endpoints
@@ -158,6 +171,19 @@ export default async function ProductPage({ params }: PageProps) {
               wishlisted={wishlist.has(product.id)}
             />
 
+            {/* Only rendered when there is something true to say. */}
+            <div className="mt-5 space-y-3">
+              <FlashSaleNotice signals={signals}>
+                {signals?.price.flash_sale && (
+                  <Countdown
+                    endsAt={signals.price.flash_sale.ends_at}
+                    className="font-display text-sm font-bold text-destructive"
+                  />
+                )}
+              </FlashSaleNotice>
+              <ProductSignalRow signals={signals} />
+            </div>
+
             <div className="mt-5 flex flex-wrap gap-2">
               <CompareToggle
                 product={{
@@ -216,9 +242,10 @@ export default async function ProductPage({ params }: PageProps) {
                   {specs.length > 0 && <TabsTrigger value="specs">Specifications</TabsTrigger>}
                   <TabsTrigger value="delivery">Delivery &amp; returns</TabsTrigger>
                   <TabsTrigger value="reviews">Reviews ({reviewTotal})</TabsTrigger>
+                  <TabsTrigger value="questions">Questions ({questions.length})</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="description">
+                <TabsContent keepMounted value="description">
                   {product.description ? (
                     <div className="prose prose-sm max-w-none whitespace-pre-line text-muted-foreground dark:prose-invert">
                       {product.description}
@@ -241,7 +268,7 @@ export default async function ProductPage({ params }: PageProps) {
                 </TabsContent>
 
                 {specs.length > 0 && (
-                  <TabsContent value="specs">
+                  <TabsContent keepMounted value="specs">
                     <dl className="divide-y rounded-xl border">
                       {specs.map(([key, value]) => (
                         <div key={key} className="grid grid-cols-2 gap-4 px-4 py-3 text-sm">
@@ -253,7 +280,7 @@ export default async function ProductPage({ params }: PageProps) {
                   </TabsContent>
                 )}
 
-                <TabsContent value="delivery">
+                <TabsContent keepMounted value="delivery">
                   <ul className="space-y-4">
                     {[
                       {
@@ -287,7 +314,7 @@ export default async function ProductPage({ params }: PageProps) {
                   </ul>
                 </TabsContent>
 
-                <TabsContent value="reviews" className="space-y-6">
+                <TabsContent keepMounted value="reviews" className="space-y-6">
                   <ReviewSummary
                     average={Number(product.rating_average)}
                     count={product.rating_count}
@@ -296,7 +323,18 @@ export default async function ProductPage({ params }: PageProps) {
                   <div className="flex justify-end">
                     <WriteReviewDialog productId={product.id} productName={product.name} />
                   </div>
-                  <ReviewList reviews={reviews} />
+                  <ReviewBoard productId={product.id} initial={reviewPage} />
+                  <div className="mt-6">
+                    <PriceHistoryChart history={priceHistory} currency={settings.currency} />
+                  </div>
+                </TabsContent>
+
+                <TabsContent keepMounted value="questions">
+                  <ProductQuestions
+                    productId={product.id}
+                    productName={product.name}
+                    questions={questions}
+                  />
                 </TabsContent>
               </Tabs>
             </section>
@@ -353,6 +391,17 @@ export default async function ProductPage({ params }: PageProps) {
           currency={settings.currency}
           wishlisted={wishlist}
           className="border-t bg-muted/40"
+        />
+      )}
+
+      {similar.length > 0 && (
+        <ProductRail
+          title="Similar products"
+          description="Comparable options across the marketplace, by category, price and features."
+          products={similar}
+          currency={settings.currency}
+          wishlisted={wishlist}
+          className={alsoBought.length > 0 ? undefined : 'border-t bg-muted/40'}
         />
       )}
 
